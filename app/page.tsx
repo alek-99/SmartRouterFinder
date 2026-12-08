@@ -1,406 +1,288 @@
+import { Suspense } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
+import DestinationCatalog from "@/components/public/DestinationCatalog";
+import ContactSection from "@/components/public/ContactSection";
+import {
+  getPublicCategories,
+  getPublicDestinations,
+  getPublicTestimonials,
+  getSiteSettings,
+} from "@/lib/data/public";
 import {
   ArrowRight,
-  Map,
-  Route,
-  Navigation,
-  Clock,
-  MapPin,
-  ShieldCheck,
-  Sparkles,
-  Mountain,
   Compass,
+  Cpu,
+  MapPin,
+  Navigation,
+  Network,
+  Route,
+  Search,
+  Sparkles,
   Zap,
 } from "lucide-react";
 
-export default function HomePage() {
-  return (
-    <div className="min-h-screen bg-slate-950 text-white">
-      <Navbar />
+async function DynamicLandingSections() {
+  await connection();
+  const [destinations, categories, testimonials, settings] = await Promise.all([
+    getPublicDestinations(),
+    getPublicCategories(),
+    getPublicTestimonials(),
+    getSiteSettings(),
+  ]);
 
-      <main>
-        {/* ─── HERO ─── */}
-        <section className="relative overflow-hidden min-h-screen flex items-center">
-          {/* Animated background orbs */}
-          <div className="absolute inset-0 pointer-events-none">
-            <div className="orb-primary absolute right-[-100px] top-[-50px] h-[600px] w-[600px]" />
-            <div className="orb-accent absolute left-[-150px] bottom-[100px] h-[400px] w-[400px]" />
-            <div className="orb-emerald absolute right-[30%] bottom-[-100px] h-[300px] w-[300px]" />
-            {/* Grid background */}
-            <div className="absolute inset-0 grid-bg opacity-30" />
+  return (
+    <>
+      {/* FR-03 Katalog Wisata Banten */}
+      <section
+        id="wisata"
+        className="scroll-mt-20 py-24 bg-gradient-to-b from-slate-950 via-slate-900/60 to-slate-950"
+      >
+        <div className="mx-auto max-w-7xl px-5">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+            <div>
+              <span className="inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-4 py-1.5 text-xs font-medium text-cyan-300">
+                <Compass size={13} />
+                Katalog Wisata Provinsi Banten
+              </span>
+              <h2 className="mt-4 text-3xl md:text-4xl font-bold text-white">
+                Jelajahi Destinasi{" "}
+                <span className="gradient-text">Unggulan Banten</span>
+              </h2>
+              <p className="mt-2 text-slate-400 max-w-xl text-sm">
+                Pilih destinasi wisata untuk melihat galeri, informasi tiket,
+                ulasan wisatawan, dan menghitung rute terpendek A*.
+              </p>
+            </div>
+            <Link
+              href="/wisata"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-semibold text-white hover:bg-white/10 transition-colors w-fit"
+            >
+              Semua Destinasi
+              <ArrowRight size={15} />
+            </Link>
           </div>
 
-          <div className="relative mx-auto max-w-7xl px-5 py-24 w-full">
+          <DestinationCatalog
+            initialDestinations={destinations}
+            categories={categories}
+            compact
+          />
+        </div>
+      </section>
+
+      {/* FR-08 Testimoni & Form Kontak */}
+      <ContactSection testimonials={testimonials} />
+
+      {/* FR-09 Footer */}
+      <Footer settings={settings} />
+    </>
+  );
+}
+
+export default function HomePage() {
+  return (
+    <div className="min-h-screen bg-slate-950 text-white flex flex-col">
+      <Navbar />
+
+      <main className="flex-1">
+        {/* FR-01 Hero Section */}
+        <section className="relative overflow-hidden py-20 lg:py-28">
+          <div className="absolute inset-0 pointer-events-none">
+            <div className="orb-primary absolute right-[-120px] top-[-60px] h-[560px] w-[560px]" />
+            <div className="orb-accent absolute left-[-150px] bottom-[40px] h-[420px] w-[420px]" />
+            <div className="orb-emerald absolute right-[25%] bottom-[-120px] h-[320px] w-[320px]" />
+            <div className="absolute inset-0 grid-bg opacity-35" />
+          </div>
+
+          <div className="relative mx-auto max-w-7xl px-5">
             <div className="grid gap-12 lg:grid-cols-2 items-center">
               <div className="max-w-2xl">
-                {/* Badge */}
-                <div className="inline-flex items-center gap-2 rounded-full border border-blue-500/30 bg-blue-500/10 px-4 py-2 text-sm text-blue-300 backdrop-blur">
+                <div className="inline-flex items-center gap-2 rounded-full border border-blue-500/30 bg-blue-500/10 px-4 py-2 text-xs font-medium text-blue-300 backdrop-blur">
                   <span className="relative flex h-2 w-2">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75" />
                     <span className="relative inline-flex h-2 w-2 rounded-full bg-blue-500" />
                   </span>
-                  <MapPin size={14} />
-                  Baduy, Lebak, Banten · Aktif
+                  <MapPin size={13} />
+                  Provinsi Banten · Algoritma A* Aktif
                 </div>
 
-                {/* Headline */}
-                <h1 className="mt-8 text-5xl font-bold tracking-tight leading-tight md:text-6xl lg:text-7xl">
-                  Temukan Rute
-                  <span className="block mt-2 gradient-text">Terbaik Menuju</span>
-                  <span className="block mt-2 text-white">Wisata Baduy</span>
+                <h1 className="mt-7 text-4xl font-bold tracking-tight leading-[1.12] sm:text-5xl lg:text-6xl">
+                  Temukan Rute{" "}
+                  <span className="gradient-text">Terpendek</span>{" "}
+                  Menuju Wisata Banten
                 </h1>
 
-                <p className="mt-6 text-lg leading-8 text-slate-300 max-w-xl">
-                  Jelajahi alternatif perjalanan menuju Ciboleger melalui peta
-                  digital interaktif. Tentukan lokasi asal dan temukan
-                  rekomendasi rute berdasarkan jarak perjalanan.
+                <p className="mt-6 text-base sm:text-lg leading-7 text-slate-300 max-w-xl">
+                  Pilih destinasi wisata favorit di Banten, deteksi titik awal
+                  Anda lewat GPS atau pin peta, dan biarkan algoritma{" "}
+                  <strong className="text-white">A* (A-Star)</strong> menemukan
+                  jalur terpendek secara real-time.
                 </p>
 
-                {/* CTA */}
-                <div className="mt-10 flex flex-wrap gap-4">
+                {/* Quick Search Bar (FR-01) */}
+                <form
+                  action="/wisata"
+                  method="GET"
+                  className="mt-8 flex flex-col sm:flex-row gap-3 max-w-xl"
+                >
+                  <div className="relative flex-1">
+                    <Search
+                      size={17}
+                      className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+                    />
+                    <input
+                      name="q"
+                      type="text"
+                      placeholder="Cari wisata (Baduy, Anyer, Sawarna, Ujung Kulon)..."
+                      className="w-full rounded-2xl border border-white/15 bg-slate-900/90 pl-11 pr-4 py-4 text-sm text-white placeholder-slate-500 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/25"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-blue-600 to-cyan-500 px-6 py-4 text-sm font-semibold text-white btn-3d shrink-0"
+                  >
+                    Cari Wisata
+                    <ArrowRight size={16} />
+                  </button>
+                </form>
+
+                <div className="mt-6 flex flex-wrap gap-3">
                   <Link
                     href="/route"
-                    className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-blue-600 to-blue-500 px-7 py-4 text-base font-semibold text-white shadow-2xl shadow-blue-500/40 hover:shadow-blue-500/60 hover:-translate-y-1 transition-all duration-300 btn-3d"
+                    className="inline-flex items-center gap-2 rounded-xl border border-blue-500/30 bg-blue-500/10 px-5 py-3 text-sm font-semibold text-blue-300 hover:bg-blue-500/20 transition-colors"
                   >
-                    <Zap size={18} />
-                    Mulai Pencarian
-                    <ArrowRight size={18} />
+                    <Zap size={15} />
+                    Buka Smart Router Finder
                   </Link>
                   <Link
                     href="/#about"
-                    className="inline-flex items-center gap-2 rounded-2xl border border-white/15 bg-white/5 px-7 py-4 text-base font-semibold text-white backdrop-blur hover:bg-white/10 hover:-translate-y-0.5 transition-all duration-200"
+                    className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-semibold text-slate-200 hover:bg-white/10 transition-colors"
                   >
-                    Pelajari Sistem
+                    Pelajari Algoritma A*
                   </Link>
-                </div>
-
-                {/* Stats row */}
-                <div className="mt-12 flex gap-8">
-                  {[
-                    { value: "3+", label: "Alternatif Rute" },
-                    { value: "Real-time", label: "Data Routing" },
-                    { value: "100%", label: "Gratis" },
-                  ].map((stat) => (
-                    <div key={stat.label}>
-                      <p className="text-2xl font-bold text-white">{stat.value}</p>
-                      <p className="text-sm text-slate-400">{stat.label}</p>
-                    </div>
-                  ))}
                 </div>
               </div>
 
-              {/* Hero Cards – 3D floating */}
-              <div className="hidden lg:grid gap-4 grid-cols-2 auto-rows-auto">
+              {/* 3D Floating Metric & Architecture Cards */}
+              <div className="grid gap-4 sm:grid-cols-2">
                 {[
                   {
-                    icon: <Map size={28} className="text-blue-400" />,
-                    title: "Peta Interaktif",
-                    desc: "Klik langsung di peta untuk menentukan lokasi asal",
-                    delay: "0ms",
-                    bg: "from-blue-500/10 to-blue-600/5",
-                    border: "border-blue-500/20",
+                    icon: <Network size={24} className="text-blue-400" />,
+                    title: "Algoritma A* Nyata",
+                    desc: "Menghitung f(n) = g(n) + h(n) pada graf jaringan jalan Provinsi Banten dengan Min-Heap.",
+                    border: "border-blue-500/25",
+                    bg: "from-blue-500/15 to-blue-600/5",
                   },
                   {
-                    icon: <Route size={28} className="text-emerald-400" />,
-                    title: "Alternatif Rute",
-                    desc: "Bandingkan pilihan perjalanan menuju Ciboleger",
-                    delay: "100ms",
-                    bg: "from-emerald-500/10 to-emerald-600/5",
-                    border: "border-emerald-500/20",
+                    icon: <Navigation size={24} className="text-emerald-400" />,
+                    title: "GPS + Geocoding + Pin",
+                    desc: "Ambil lokasi GPS otomatis, cari alamat via Nominatim, atau taruh pin langsung di peta.",
+                    border: "border-emerald-500/25",
+                    bg: "from-emerald-500/15 to-emerald-600/5",
                   },
                   {
-                    icon: <Clock size={28} className="text-amber-400" />,
-                    title: "Estimasi Waktu",
-                    desc: "Waktu tempuh akurat dari routing engine OSRM",
-                    delay: "200ms",
-                    bg: "from-amber-500/10 to-amber-600/5",
-                    border: "border-amber-500/20",
+                    icon: <Cpu size={24} className="text-cyan-400" />,
+                    title: "Transparan & Terukur",
+                    desc: "Menampilkan jumlah node yang dieksplorasi, waktu komputasi (ms), serta pembanding eksternal.",
+                    border: "border-cyan-500/25",
+                    bg: "from-cyan-500/15 to-cyan-600/5",
                   },
                   {
-                    icon: <Navigation size={28} className="text-purple-400" />,
-                    title: "GPS Otomatis",
-                    desc: "Gunakan lokasi GPS untuk pencarian cepat",
-                    delay: "300ms",
-                    bg: "from-purple-500/10 to-purple-600/5",
-                    border: "border-purple-500/20",
+                    icon: <Route size={24} className="text-amber-400" />,
+                    title: "Peta Interaktif 3D UI",
+                    desc: "Visualisasi jalur polyline animasi di atas peta OpenStreetMap dengan statistik instan.",
+                    border: "border-amber-500/25",
+                    bg: "from-amber-500/15 to-amber-600/5",
                   },
-                ].map((card) => (
+                ].map((c) => (
                   <div
-                    key={card.title}
-                    className={`card-3d rounded-2xl border ${card.border} bg-gradient-to-br ${card.bg} p-5 backdrop-blur-sm`}
-                    style={{ animationDelay: card.delay }}
+                    key={c.title}
+                    className={`card-3d rounded-3xl border ${c.border} bg-gradient-to-br ${c.bg} p-6 backdrop-blur-md`}
                   >
-                    <div className="rounded-xl bg-white/5 w-12 h-12 flex items-center justify-center mb-4">
-                      {card.icon}
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-950/60 border border-white/10 mb-4">
+                      {c.icon}
                     </div>
-                    <h3 className="font-semibold text-white">{card.title}</h3>
-                    <p className="mt-2 text-sm text-slate-400 leading-5">{card.desc}</p>
+                    <h3 className="font-bold text-white text-base">{c.title}</h3>
+                    <p className="mt-2 text-xs leading-5 text-slate-300">
+                      {c.desc}
+                    </p>
                   </div>
                 ))}
               </div>
             </div>
           </div>
-
-          {/* Bottom gradient fade */}
-          <div className="absolute bottom-0 inset-x-0 h-32 bg-gradient-to-t from-slate-950 to-transparent" />
         </section>
 
-        {/* ─── ABOUT ─── */}
-        <section id="about" className="scroll-mt-16 py-24 bg-slate-950">
+        {/* FR-02 About / Cara Kerja */}
+        <section id="about" className="scroll-mt-20 py-20 bg-slate-950 border-t border-white/5">
           <div className="mx-auto max-w-7xl px-5">
-            <div className="text-center max-w-2xl mx-auto mb-16">
-              <div className="inline-flex items-center gap-2 rounded-full border border-blue-500/30 bg-blue-500/8 px-4 py-2 text-sm text-blue-400 mb-6">
-                <Sparkles size={14} />
-                Tentang Sistem
-              </div>
-              <h2 className="text-4xl font-bold tracking-tight text-white">
-                Perjalanan menuju Baduy
-                <span className="block mt-2 gradient-text">menjadi lebih terarah</span>
+            <div className="text-center max-w-2xl mx-auto mb-14">
+              <span className="inline-flex items-center gap-2 rounded-full border border-blue-500/30 bg-blue-500/10 px-4 py-1.5 text-xs font-medium text-blue-300">
+                <Sparkles size={13} />
+                Tentang Sistem & Cara Kerja
+              </span>
+              <h2 className="mt-4 text-3xl md:text-4xl font-bold text-white">
+                Bagaimana Smart Router{" "}
+                <span className="gradient-text">Menemukan Jalur Optimal</span>
               </h2>
-              <p className="mt-5 leading-7 text-slate-400">
-                Smart Router Finder adalah sistem berbasis web yang membantu
-                pengguna menemukan alternatif perjalanan menuju titik akses
-                wisata Baduy. Memanfaatkan peta digital dan teknologi routing
-                untuk membandingkan perjalanan berdasarkan jarak dan waktu.
+              <p className="mt-3 text-sm text-slate-400 leading-6">
+                Sistem memetakan koordinat asal dan wisata ke simpul jalan
+                terdekat (PostGIS/Spatial Snap), lalu menjalankan algoritma A*
+                dengan heuristik Haversine yang admissible.
               </p>
             </div>
 
             <div className="grid gap-6 md:grid-cols-3">
               {[
                 {
-                  icon: <MapPin size={24} />,
-                  title: "Pilih Lokasi Asal",
-                  description:
-                    "Masukkan nama tempat, gunakan GPS, atau pilih titik langsung melalui peta interaktif.",
-                  color: "text-blue-400",
-                  bg: "bg-blue-500/10 border-blue-500/20",
-                  glow: "hover:shadow-blue-500/10",
+                  step: "01",
+                  title: "Pilih Wisata & Lokasi Awal",
+                  desc: "Pilih tujuan wisata Banten lalu tentukan posisi awal melalui GPS browser, pencarian alamat, atau klik peta.",
                 },
                 {
-                  icon: <Route size={24} />,
-                  title: "Bandingkan Rute",
-                  description:
-                    "Dapatkan hingga 3 alternatif rute dengan informasi jarak dan perkiraan waktu tempuh.",
-                  color: "text-emerald-400",
-                  bg: "bg-emerald-500/10 border-emerald-500/20",
-                  glow: "hover:shadow-emerald-500/10",
+                  step: "02",
+                  title: "Snap & Pencarian Graf A*",
+                  desc: "Sistem menempelkan koordinat ke node jalan terdekat dan mencari jalur minimum f(n) = g(n) + h(n) menggunakan priority queue.",
                 },
                 {
-                  icon: <Navigation size={24} />,
-                  title: "Rekomendasi Jarak",
-                  description:
-                    "Sistem otomatis mengidentifikasi rute terpendek dan menampilkan rekomendasi terbaik.",
-                  color: "text-amber-400",
-                  bg: "bg-amber-500/10 border-amber-500/20",
-                  glow: "hover:shadow-amber-500/10",
+                  step: "03",
+                  title: "Visualisasi & Evaluasi",
+                  desc: "Rute digambar secara animatif pada peta Leaflet lengkap dengan total jarak, estimasi waktu, dan jumlah node dieksplorasi.",
                 },
-              ].map((f) => (
+              ].map((item) => (
                 <div
-                  key={f.title}
-                  className={`card-3d rounded-2xl border ${f.bg} p-7 hover:shadow-xl ${f.glow} transition-all duration-300`}
+                  key={item.step}
+                  className="card-3d glass-panel rounded-3xl p-7 relative overflow-hidden"
                 >
-                  <div className={`flex h-12 w-12 items-center justify-center rounded-xl ${f.bg} ${f.color}`}>
-                    {f.icon}
+                  <span className="text-5xl font-black text-blue-500/15 absolute right-5 top-4">
+                    {item.step}
+                  </span>
+                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/15 text-sm font-bold text-blue-400 mb-4">
+                    {item.step}
                   </div>
-                  <h3 className="mt-5 font-semibold text-white">{f.title}</h3>
-                  <p className="mt-3 text-sm leading-6 text-slate-400">{f.description}</p>
+                  <h3 className="text-lg font-bold text-white">{item.title}</h3>
+                  <p className="mt-2.5 text-sm text-slate-400 leading-6">
+                    {item.desc}
+                  </p>
                 </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* ─── DESTINATION ─── */}
-        <section className="py-24 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
-          <div className="mx-auto max-w-7xl px-5">
-            <div className="grid items-center gap-16 lg:grid-cols-2">
-              <div>
-                <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/8 px-4 py-2 text-sm text-emerald-400 mb-6">
-                  <Mountain size={14} />
-                  Destinasi Utama
-                </div>
-                <h2 className="text-4xl font-bold tracking-tight text-white">
-                  Ciboleger sebagai
-                  <span className="block mt-2 gradient-text">pintu masuk Baduy</span>
-                </h2>
-                <p className="mt-5 leading-7 text-slate-400">
-                  Ciboleger merupakan titik akses utama menuju kawasan wisata
-                  Baduy. Perencanaan rute pada sistem difokuskan pada perjalanan
-                  kendaraan menuju titik akses tersebut. Perjalanan selanjutnya
-                  di kawasan Baduy mengikuti ketentuan lokal yang berlaku.
-                </p>
-
-                <div className="mt-8 grid grid-cols-2 gap-4">
-                  {[
-                    { label: "Kabupaten", value: "Lebak" },
-                    { label: "Provinsi", value: "Banten" },
-                    { label: "Kecamatan", value: "Leuwidamar" },
-                    { label: "Koordinat", value: "-6.593°, 106.225°" },
-                  ].map((item) => (
-                    <div key={item.label} className="rounded-xl border border-white/8 bg-white/3 p-4">
-                      <p className="text-xs text-slate-500">{item.label}</p>
-                      <p className="mt-1 font-semibold text-white">{item.value}</p>
-                    </div>
-                  ))}
-                </div>
-
-                <Link
-                  href="/route"
-                  className="mt-8 inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-blue-600 to-blue-500 px-6 py-3.5 font-semibold text-white shadow-lg shadow-blue-500/30 hover:shadow-blue-500/50 hover:-translate-y-0.5 transition-all duration-200 btn-3d"
-                >
-                  Rencanakan Perjalanan
-                  <ArrowRight size={18} />
-                </Link>
-              </div>
-
-              {/* Map embed */}
-              <div className="relative">
-                <div className="absolute -inset-4 rounded-3xl bg-gradient-to-br from-blue-500/20 to-emerald-500/10 blur-2xl" />
-                <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-slate-900 shadow-2xl">
-                  <div className="aspect-[4/3]">
-                    <iframe
-                      title="Peta Ciboleger"
-                      src="https://www.openstreetmap.org/export/embed.html?bbox=106.205%2C-6.615%2C106.245%2C-6.575&layer=mapnik&marker=-6.59394%2C106.22579"
-                      className="h-full w-full border-0"
-                      loading="lazy"
-                    />
-                  </div>
-                  <div className="p-5 border-t border-white/8">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-500/20">
-                        <MapPin size={16} className="text-blue-400" />
-                      </div>
-                      <div>
-                        <h3 className="font-semibold text-white">Ciboleger</h3>
-                        <p className="text-xs text-slate-400 mt-0.5">
-                          Leuwidamar, Kabupaten Lebak, Banten
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+        <Suspense
+          fallback={
+            <div className="py-20 text-center text-sm text-slate-400">
+              Memuat katalog wisata Banten…
             </div>
-          </div>
-        </section>
-
-        {/* ─── FEATURES ─── */}
-        <section className="py-24 bg-slate-950">
-          <div className="mx-auto max-w-7xl px-5">
-            <div className="text-center max-w-2xl mx-auto mb-16">
-              <div className="inline-flex items-center gap-2 rounded-full border border-purple-500/30 bg-purple-500/8 px-4 py-2 text-sm text-purple-400 mb-6">
-                <Zap size={14} />
-                Fitur Sistem
-              </div>
-              <h2 className="text-4xl font-bold tracking-tight text-white">
-                Fitur utama sistem
-              </h2>
-              <p className="mt-4 text-slate-400">
-                Teknologi modern untuk pengalaman pencarian rute yang lebih baik
-              </p>
-            </div>
-
-            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {[
-                {
-                  icon: <Map size={22} />,
-                  title: "Peta Digital",
-                  desc: "Visualisasi lokasi asal dan destinasi via OpenStreetMap.",
-                  color: "text-blue-400",
-                  bg: "bg-blue-500/10 border-blue-500/15",
-                },
-                {
-                  icon: <Navigation size={22} />,
-                  title: "GPS Integration",
-                  desc: "Memanfaatkan lokasi pengguna melalui browser dengan izin.",
-                  color: "text-emerald-400",
-                  bg: "bg-emerald-500/10 border-emerald-500/15",
-                },
-                {
-                  icon: <MapPin size={22} />,
-                  title: "Geocoding",
-                  desc: "Konversi nama lokasi menjadi koordinat geografis akurat.",
-                  color: "text-amber-400",
-                  bg: "bg-amber-500/10 border-amber-500/15",
-                },
-                {
-                  icon: <Route size={22} />,
-                  title: "Multi-Route",
-                  desc: "Hingga 3 alternatif rute dengan perbandingan detail.",
-                  color: "text-cyan-400",
-                  bg: "bg-cyan-500/10 border-cyan-500/15",
-                },
-                {
-                  icon: <Clock size={22} />,
-                  title: "Estimasi Waktu",
-                  desc: "Perkiraan waktu perjalanan dari data routing engine.",
-                  color: "text-purple-400",
-                  bg: "bg-purple-500/10 border-purple-500/15",
-                },
-                {
-                  icon: <ShieldCheck size={22} />,
-                  title: "Tanpa Login",
-                  desc: "Pengguna umum bebas mencari rute tanpa perlu akun.",
-                  color: "text-pink-400",
-                  bg: "bg-pink-500/10 border-pink-500/15",
-                },
-              ].map((f) => (
-                <div
-                  key={f.title}
-                  className={`card-3d rounded-2xl border ${f.bg} p-6 group hover:shadow-xl transition-all duration-300`}
-                >
-                  <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${f.bg} ${f.color} mb-5`}>
-                    {f.icon}
-                  </div>
-                  <h3 className="font-semibold text-white">{f.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-slate-400">{f.desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* ─── CTA ─── */}
-        <section className="relative py-24 overflow-hidden">
-          <div className="absolute inset-0">
-            <div className="absolute inset-0 bg-gradient-to-br from-blue-600/20 via-slate-900 to-emerald-600/10" />
-            <div className="orb-primary absolute -right-20 -top-20 h-[400px] w-[400px]" />
-            <div className="orb-accent absolute -left-20 -bottom-20 h-[300px] w-[300px]" />
-          </div>
-          <div className="relative mx-auto max-w-4xl px-5 text-center">
-            <div className="rounded-3xl border border-white/10 bg-white/3 p-12 backdrop-blur-xl">
-              <h2 className="text-4xl font-bold text-white md:text-5xl">
-                Siap merencanakan
-                <span className="block mt-2 gradient-text">perjalanan ke Baduy?</span>
-              </h2>
-              <p className="mt-4 text-slate-300 text-lg">
-                Tentukan lokasi asal dan jelajahi rute menuju Ciboleger sekarang.
-              </p>
-              <div className="mt-8 flex flex-col sm:flex-row gap-4 justify-center">
-                <Link
-                  href="/route"
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-blue-600 to-blue-500 px-8 py-4 text-base font-semibold text-white shadow-2xl shadow-blue-500/40 hover:shadow-blue-500/60 hover:-translate-y-1 transition-all duration-300 btn-3d"
-                >
-                  <Zap size={18} />
-                  Cari Rute Sekarang
-                  <ArrowRight size={18} />
-                </Link>
-                <Link
-                  href="/wisata"
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/5 px-8 py-4 text-base font-semibold text-white backdrop-blur hover:bg-white/10 transition-all duration-200"
-                >
-                  <Compass size={18} />
-                  Info Wisata Baduy
-                </Link>
-              </div>
-            </div>
-          </div>
-        </section>
+          }
+        >
+          <DynamicLandingSections />
+        </Suspense>
       </main>
-
-      <Footer />
     </div>
   );
 }

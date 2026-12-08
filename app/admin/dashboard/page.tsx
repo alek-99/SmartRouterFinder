@@ -1,295 +1,298 @@
-import { supabase } from "@/lib/supabase/client";
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  AreaChart,
+  Area,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+} from "recharts";
 import {
   MapPin,
-  BookOpen,
-  Route,
-  TrendingUp,
-  Users,
-  Activity,
-  Calendar,
+  Search,
   Star,
-  CheckCircle,
-  XCircle,
-  BarChart3,
+  MessageSquare,
+  Network,
+  Loader2,
+  ArrowRight,
+  Activity,
 } from "lucide-react";
+import { parseJsonSafe } from "@/lib/security/http";
 
-async function getStats() {
-  const [
-    { count: destCount },
-    { count: activeDestCount },
-    { count: wisataCount },
-    { data: primaryDest },
-  ] = await Promise.all([
-    supabase.from("destinations").select("*", { count: "exact", head: true }),
-    supabase
-      .from("destinations")
-      .select("*", { count: "exact", head: true })
-      .eq("is_active", true),
-    supabase
-      .from("wisata_info")
-      .select("*", { count: "exact", head: true })
-      .catch(() => ({ count: 0 })),
-    supabase
-      .from("destinations")
-      .select("name, latitude, longitude")
-      .eq("is_primary", true)
-      .limit(1)
-      .maybeSingle(),
-  ]);
-
-  return {
-    destCount: destCount ?? 0,
-    activeDestCount: activeDestCount ?? 0,
-    wisataCount: wisataCount ?? 0,
-    primaryDest,
+interface StatsData {
+  summary: {
+    totalDestinations: number;
+    publishedDestinations: number;
+    totalSearches: number;
+    avgRating: number;
+    totalRatings: number;
+    unreadMessages: number;
+    totalNodes: number;
+    totalEdges: number;
   };
+  dailyChart: Array<{ date: string; total: number; success: number }>;
+  topDestinations: Array<{ name: string; count: number }>;
 }
 
-export default async function AdminDashboardPage() {
-  const stats = await getStats().catch(() => ({
-    destCount: 0,
-    activeDestCount: 0,
-    wisataCount: 0,
-    primaryDest: null,
-  }));
+export default function AdminDashboardOverview() {
+  const [stats, setStats] = useState<StatsData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const statCards = [
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch("/api/admin/stats", { cache: "no-store" });
+        const { data } = await parseJsonSafe<StatsData & { message?: string }>(
+          res
+        );
+        if (!active) return;
+        if (!res.ok || !data) {
+          setError(data?.message || "Gagal memuat statistik.");
+        } else {
+          setStats(data);
+        }
+      } catch {
+        if (active) setError("Gagal menghubungi server.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="flex min-h-[400px] items-center justify-center text-slate-400 gap-2">
+        <Loader2 className="animate-spin text-blue-400" size={20} />
+        Memuat statistik sistem…
+      </div>
+    );
+  }
+
+  if (error || !stats) {
+    return (
+      <div className="rounded-2xl border border-red-500/25 bg-red-500/10 p-6 text-sm text-red-300">
+        {error || "Statistik tidak tersedia."}
+      </div>
+    );
+  }
+
+  const cards = [
     {
-      label: "Total Destinasi",
-      value: stats.destCount,
+      label: "Total Wisata",
+      value: stats.summary.totalDestinations,
+      sub: `${stats.summary.publishedDestinations} dipublikasikan`,
       icon: MapPin,
       color: "text-blue-400",
-      bg: "bg-blue-500/10 border-blue-500/20",
-      glow: "shadow-blue-500/10",
+      border: "border-blue-500/25 bg-blue-500/10",
     },
     {
-      label: "Destinasi Aktif",
-      value: stats.activeDestCount,
-      icon: CheckCircle,
-      color: "text-emerald-400",
-      bg: "bg-emerald-500/10 border-emerald-500/20",
-      glow: "shadow-emerald-500/10",
+      label: "Total Pencarian Rute",
+      value: stats.summary.totalSearches,
+      sub: "Riwayat komputasi rute",
+      icon: Search,
+      color: "text-cyan-400",
+      border: "border-cyan-500/25 bg-cyan-500/10",
     },
     {
-      label: "Informasi Wisata",
-      value: stats.wisataCount,
-      icon: BookOpen,
-      color: "text-amber-400",
-      bg: "bg-amber-500/10 border-amber-500/20",
-      glow: "shadow-amber-500/10",
-    },
-    {
-      label: "Destinasi Utama",
-      value: stats.primaryDest?.name ?? "Belum diatur",
+      label: "Rata-Rata Rating",
+      value: stats.summary.avgRating ? stats.summary.avgRating.toFixed(1) : "0.0",
+      sub: `${stats.summary.totalRatings} ulasan aktif`,
       icon: Star,
-      color: "text-purple-400",
-      bg: "bg-purple-500/10 border-purple-500/20",
-      glow: "shadow-purple-500/10",
-      isText: true,
+      color: "text-amber-400",
+      border: "border-amber-500/25 bg-amber-500/10",
+    },
+    {
+      label: "Pesan Baru",
+      value: stats.summary.unreadMessages,
+      sub: "Menunggu dibaca admin",
+      icon: MessageSquare,
+      color: "text-emerald-400",
+      border: "border-emerald-500/25 bg-emerald-500/10",
     },
   ];
 
   return (
     <div className="space-y-8">
-      {/* Page Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white">Dashboard</h1>
-          <p className="mt-1 text-sm text-slate-400">
-            Ringkasan statistik sistem Smart Router Finder
+          <h1 className="text-2xl font-bold text-white">Dashboard Statistik</h1>
+          <p className="text-sm text-slate-400 mt-1">
+            Ringkasan performa Smart Router Finder Wisata Banten
           </p>
         </div>
-        <div className="flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/8 px-3 py-1.5 text-xs text-emerald-400">
-          <Activity size={12} />
-          Sistem Aktif
+
+        <div className="flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1.5 text-xs text-emerald-300">
+          <Activity size={13} />
+          Graf Jalan: {stats.summary.totalNodes.toLocaleString("id-ID")} node ·{" "}
+          {stats.summary.totalEdges.toLocaleString("id-ID")} edge
         </div>
       </div>
 
-      {/* Stat Cards */}
+      {/* KPI Cards */}
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        {statCards.map((card) => {
-          const Icon = card.icon;
+        {cards.map((c) => {
+          const Icon = c.icon;
           return (
             <div
-              key={card.label}
-              className={`card-3d rounded-2xl border ${card.bg} p-5 hover:shadow-xl ${card.glow} transition-all duration-300`}
+              key={c.label}
+              className={`card-3d rounded-2xl border ${c.border} p-5`}
             >
-              <div className="flex items-start justify-between">
-                <div
-                  className={`flex h-11 w-11 items-center justify-center rounded-xl ${card.bg} ${card.color}`}
-                >
-                  <Icon size={20} />
-                </div>
-                <TrendingUp size={14} className="text-slate-600" />
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-slate-400">
+                  {c.label}
+                </span>
+                <Icon size={18} className={c.color} />
               </div>
-              <div className="mt-4">
-                <p className="text-xs text-slate-500 uppercase tracking-wide font-medium">
-                  {card.label}
-                </p>
-                <p
-                  className={`mt-1 font-bold text-white ${
-                    card.isText ? "text-sm mt-2" : "text-3xl"
-                  }`}
-                >
-                  {card.value}
-                </p>
-              </div>
+              <p className="mt-3 text-3xl font-bold text-white">{c.value}</p>
+              <p className="mt-1 text-xs text-slate-400">{c.sub}</p>
             </div>
           );
         })}
       </div>
 
-      {/* Overview Grid */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        {/* System Info */}
-        <div className="lg:col-span-2 rounded-2xl border border-white/8 bg-slate-900/60 p-6">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-500/15 text-blue-400">
-              <BarChart3 size={18} />
+      {/* Charts Grid */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Daily Searches Area Chart */}
+        <div className="glass-panel rounded-3xl p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-bold text-white">
+                Pencarian Rute Harian (14 Hari)
+              </h2>
+              <p className="text-xs text-slate-400">
+                Total permintaan pencarian vs sukses
+              </p>
             </div>
-            <h2 className="text-base font-semibold text-white">
-              Informasi Sistem
-            </h2>
+            <Link
+              href="/admin/dashboard/searches"
+              className="text-xs text-blue-400 hover:text-blue-300 inline-flex items-center gap-1"
+            >
+              Detail Log <ArrowRight size={12} />
+            </Link>
           </div>
 
-          <div className="space-y-4">
-            {[
-              {
-                label: "Routing Engine",
-                value: "OSRM (Open Source Routing Machine)",
-                status: "online",
-              },
-              {
-                label: "Geocoding API",
-                value: "Nominatim · OpenStreetMap",
-                status: "online",
-              },
-              {
-                label: "Database",
-                value: "Supabase PostgreSQL",
-                status: "online",
-              },
-              {
-                label: "Peta",
-                value: "Leaflet · CartoDB Dark Matter",
-                status: "online",
-              },
-              {
-                label: "Destinasi Utama",
-                value: stats.primaryDest
-                  ? `${stats.primaryDest.name} (${stats.primaryDest.latitude?.toFixed(4)}, ${stats.primaryDest.longitude?.toFixed(4)})`
-                  : "Belum dikonfigurasi",
-                status: stats.primaryDest ? "online" : "warning",
-              },
-            ].map((item) => (
-              <div
-                key={item.label}
-                className="flex items-center justify-between py-3 border-b border-white/5 last:border-0"
-              >
-                <div>
-                  <p className="text-sm font-medium text-slate-300">
-                    {item.label}
-                  </p>
-                  <p className="text-xs text-slate-500 mt-0.5">{item.value}</p>
-                </div>
-                <div
-                  className={`flex items-center gap-1.5 text-xs rounded-full px-2.5 py-1 ${
-                    item.status === "online"
-                      ? "bg-emerald-500/10 text-emerald-400"
-                      : "bg-amber-500/10 text-amber-400"
-                  }`}
+          <div className="h-64 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={stats.dailyChart}>
+                <defs>
+                  <linearGradient id="colorTotal" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.5} />
+                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+                  </linearGradient>
+                  <linearGradient id="colorSuccess" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.45} />
+                    <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                <XAxis dataKey="date" stroke="#64748b" fontSize={11} />
+                <YAxis stroke="#64748b" fontSize={11} allowDecimals={false} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "#0f172a",
+                    borderColor: "rgba(255,255,255,0.1)",
+                    borderRadius: "12px",
+                    fontSize: "12px",
+                  }}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="total"
+                  name="Total"
+                  stroke="#3b82f6"
+                  fillOpacity={1}
+                  fill="url(#colorTotal)"
+                />
+                <Area
+                  type="monotone"
+                  dataKey="success"
+                  name="Sukses"
+                  stroke="#10b981"
+                  fillOpacity={1}
+                  fill="url(#colorSuccess)"
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Top Searched Destinations */}
+        <div className="glass-panel rounded-3xl p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-bold text-white">
+                Wisata Paling Sering Dicari
+              </h2>
+              <p className="text-xs text-slate-400">
+                Berdasarkan log pencarian rute pengguna
+              </p>
+            </div>
+            <Network size={18} className="text-cyan-400" />
+          </div>
+
+          {stats.topDestinations.length === 0 ? (
+            <div className="flex h-64 items-center justify-center text-sm text-slate-500">
+              Belum ada data pencarian rute.
+            </div>
+          ) : (
+            <div className="h-64 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={stats.topDestinations}
+                  layout="vertical"
+                  margin={{ left: 10, right: 20 }}
                 >
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      item.status === "online"
-                        ? "bg-emerald-400"
-                        : "bg-amber-400"
-                    }`}
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                  <XAxis type="number" stroke="#64748b" fontSize={11} allowDecimals={false} />
+                  <YAxis
+                    type="category"
+                    dataKey="name"
+                    width={130}
+                    stroke="#94a3b8"
+                    fontSize={11}
                   />
-                  {item.status === "online" ? "Aktif" : "Periksa"}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Quick Actions */}
-        <div className="rounded-2xl border border-white/8 bg-slate-900/60 p-6">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-500/15 text-purple-400">
-              <Route size={18} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "#0f172a",
+                      borderColor: "rgba(255,255,255,0.1)",
+                      borderRadius: "12px",
+                      fontSize: "12px",
+                    }}
+                  />
+                  <Bar
+                    dataKey="count"
+                    name="Jumlah Pencarian"
+                    fill="#06b6d4"
+                    radius={[0, 6, 6, 0]}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
             </div>
-            <h2 className="text-base font-semibold text-white">Aksi Cepat</h2>
-          </div>
-
-          <div className="space-y-3">
-            {[
-              {
-                href: "/admin/dashboard/destinations",
-                label: "Kelola Destinasi",
-                desc: "Tambah atau edit titik wisata",
-                icon: MapPin,
-                color: "text-blue-400 bg-blue-500/10",
-              },
-              {
-                href: "/admin/dashboard/wisata",
-                label: "Edit Informasi Wisata",
-                desc: "Update konten informasi Baduy",
-                icon: BookOpen,
-                color: "text-amber-400 bg-amber-500/10",
-              },
-              {
-                href: "/admin/dashboard/settings",
-                label: "Pengaturan Sistem",
-                desc: "Konfigurasi dan preferensi",
-                icon: Activity,
-                color: "text-emerald-400 bg-emerald-500/10",
-              },
-              {
-                href: "/route",
-                label: "Lihat Halaman Rute",
-                desc: "Buka sistem pencarian rute",
-                icon: Route,
-                color: "text-purple-400 bg-purple-500/10",
-                external: true,
-              },
-            ].map((action) => {
-              const Icon = action.icon;
-              return (
-                <a
-                  key={action.href}
-                  href={action.href}
-                  target={action.external ? "_blank" : undefined}
-                  rel={action.external ? "noopener noreferrer" : undefined}
-                  className="flex items-center gap-3 rounded-xl border border-white/5 p-3.5 hover:border-white/15 hover:bg-white/3 transition-all duration-200 group"
-                >
-                  <div
-                    className={`flex h-9 w-9 items-center justify-center rounded-lg ${action.color}`}
-                  >
-                    <Icon size={16} />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-slate-300 group-hover:text-white transition-colors">
-                      {action.label}
-                    </p>
-                    <p className="text-xs text-slate-600 mt-0.5 truncate">
-                      {action.desc}
-                    </p>
-                  </div>
-                </a>
-              );
-            })}
-          </div>
+          )}
         </div>
       </div>
 
-      {/* Footer note */}
-      <div className="flex items-center gap-2 text-xs text-slate-700">
-        <Calendar size={12} />
-        <span>
-          Data diperbarui secara realtime · {new Date().toLocaleDateString("id-ID", { dateStyle: "long" })}
-        </span>
-      </div>
+      {stats.summary.totalNodes === 0 && (
+        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-5 text-xs text-amber-200 leading-6">
+          <strong>Info Graf Jalan OSM:</strong> Tabel <code>road_nodes</code>{" "}
+          dan <code>road_edges</code> masih kosong. Pencarian rute saat ini
+          otomatis memakai pembanding eksternal. Jalankan{" "}
+          <code>node --experimental-strip-types scripts/import-osm.ts</code>{" "}
+          untuk mengimpor jaringan jalan Provinsi Banten agar algoritma A*
+          berjalan penuh di graf lokal.
+        </div>
+      )}
     </div>
   );
 }

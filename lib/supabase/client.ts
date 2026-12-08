@@ -1,31 +1,32 @@
 import { createClient } from "@supabase/supabase-js";
+import { publicEnv, serverEnv } from "@/lib/env";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-if (!supabaseUrl || !supabaseAnonKey) {
+if (!publicEnv.supabaseUrl || !publicEnv.supabaseAnonKey) {
   throw new Error(
     "Missing Supabase environment variables: NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are required."
   );
 }
 
-// Server-side client using anon key (for public read-only operations)
-export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-  auth: {
-    persistSession: false,
-    autoRefreshToken: false,
-  },
-});
+// Public read-only client using anon key (respects RLS)
+export const supabase = createClient(
+  publicEnv.supabaseUrl,
+  publicEnv.supabaseAnonKey,
+  {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+    },
+  }
+);
 
-// Admin client using service role key (server-only, never expose to client)
+// Server-only admin client using service role key (never import in client components)
 export function createAdminClient() {
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!serviceRoleKey) {
+  if (!serverEnv.serviceRoleKey) {
     throw new Error(
-      "SUPABASE_SERVICE_ROLE_KEY is required for admin operations."
+      "SUPABASE_SERVICE_ROLE_KEY is required for server-side admin operations."
     );
   }
-  return createClient(supabaseUrl!, serviceRoleKey, {
+  return createClient(publicEnv.supabaseUrl, serverEnv.serviceRoleKey, {
     auth: {
       persistSession: false,
       autoRefreshToken: false,

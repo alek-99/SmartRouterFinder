@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { publicEnv } from "@/lib/env";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -13,19 +14,38 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Smart Router Finder – Wisata Baduy",
+  title: {
+    default: `${publicEnv.appName} – Pencari Rute Terpendek A*`,
+    template: `%s | ${publicEnv.appName}`,
+  },
   description:
-    "Temukan rute terbaik menuju kawasan wisata Baduy, Ciboleger, Lebak, Banten. Sistem routing cerdas berbasis peta digital.",
-  keywords: ["Baduy", "wisata", "rute", "Ciboleger", "Lebak", "Banten"],
+    "Temukan rute terpendek menuju destinasi wisata di Provinsi Banten menggunakan algoritma A* dan peta digital interaktif.",
+  keywords: [
+    "Wisata Banten",
+    "Smart Router Finder",
+    "Algoritma A*",
+    "Baduy",
+    "Anyer",
+    "Tanjung Lesung",
+    "Ujung Kulon",
+    "Sawarna",
+  ],
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
   return (
     <html
       lang="id"
+      data-scroll-behavior="smooth"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-slate-950">{children}</body>
+      <body className="min-h-full flex flex-col bg-slate-950 text-slate-100 selection:bg-blue-500/30 selection:text-blue-200">
+        {children}
+      </body>
     </html>
   );
 }
