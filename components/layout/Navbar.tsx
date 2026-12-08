@@ -1,9 +1,18 @@
+
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Compass, Menu, X, ArrowRight, ShieldCheck } from "lucide-react";
+import {
+  Menu,
+  X,
+  ArrowRight,
+  ShieldCheck,
+} from "lucide-react";
 import { useState, useEffect, Suspense } from "react";
+
+import "@/app/navbar.css";
 import { publicEnv } from "@/lib/env";
 
 const NAV_LINKS = [
@@ -15,28 +24,47 @@ const NAV_LINKS = [
 
 function DesktopNavLinks() {
   const pathname = usePathname();
+
   return (
-    <>
+    <div className="d-flex align-items-center gap-1">
       {NAV_LINKS.map((link) => {
         const active =
           link.href === "/"
             ? pathname === "/"
-            : !link.href.startsWith("/#") && pathname.startsWith(link.href);
+            : !link.href.includes("#") &&
+              pathname.startsWith(link.href);
+
         return (
           <Link
             key={link.href}
             href={link.href}
-            className={`px-4 py-2 rounded-xl text-sm transition-all duration-200 ${
-              active
-                ? "bg-blue-500/15 text-blue-300 font-medium"
-                : "text-slate-300 hover:text-white hover:bg-white/8"
+            title={`Kunjungi halaman ${link.label}`}
+            aria-current={active ? "page" : undefined}
+            className={`navbar-custom-link ${
+              active ? "active" : ""
             }`}
           >
             {link.label}
           </Link>
         );
       })}
-    </>
+    </div>
+  );
+}
+
+function NavFallback() {
+  return (
+    <div className="d-flex align-items-center gap-1">
+      {NAV_LINKS.map((link) => (
+        <Link
+          key={link.href}
+          href={link.href}
+          className="navbar-custom-link"
+        >
+          {link.label}
+        </Link>
+      ))}
+    </div>
   );
 }
 
@@ -44,116 +72,194 @@ export default function Navbar() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
+  const pathname = usePathname();
+
+  // Handle navbar scroll
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 16);
+    const onScroll = () => {
+      setScrolled(window.scrollY > 16);
+    };
+
     onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+
+    window.addEventListener("scroll", onScroll, {
+      passive: true,
+    });
+
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+    };
   }, []);
+
+  // Close mobile menu on desktop resize
+  useEffect(() => {
+    const onResize = () => {
+      if (window.innerWidth >= 992) {
+        setOpen(false);
+      }
+    };
+
+    window.addEventListener("resize", onResize);
+
+    return () => {
+      window.removeEventListener("resize", onResize);
+    };
+  }, []);
+
+  // Close mobile menu when route changes
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
 
   return (
     <header
-      className={`sticky top-0 z-[1000] transition-all duration-300 ${
-        scrolled
-          ? "border-b border-white/10 bg-slate-950/90 backdrop-blur-xl shadow-xl shadow-black/30"
-          : "border-b border-white/5 bg-slate-950/60 backdrop-blur-md"
+      className={`navbar-wrapper ${
+        scrolled ? "navbar-scrolled" : ""
       }`}
     >
-      <div className="mx-auto max-w-7xl px-5">
-        <div className="flex h-16 items-center justify-between">
-          <Link href="/" className="flex items-center gap-3 group">
-            <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 via-blue-600 to-cyan-500 text-white shadow-lg shadow-blue-500/30 transition-transform duration-300 group-hover:scale-105 group-hover:rotate-6">
-              <Compass size={20} />
-              <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-white/25 to-transparent" />
+      <div className="container">
+
+        <div className="navbar-inner d-flex align-items-center justify-content-between">
+
+          {/* BRAND */}
+          <Link
+            href="/"
+            title={`${publicEnv.appName} - Beranda`}
+            aria-label={`${publicEnv.appName}, kembali ke beranda`}
+            className="navbar-brand-custom d-flex align-items-center gap-3"
+          >
+            <div className="navbar-brand-icon d-flex align-items-center justify-content-center">
+              <Image
+                src="/logo.png"
+                alt="Logo BantenGo"
+                width={44}
+                height={44}
+                priority
+                className="navbar-logo"
+              />
             </div>
-            <div>
-              <p className="font-bold tracking-tight text-white text-sm">
+
+            <div className="navbar-brand-text">
+              <div className="navbar-brand-title">
                 {publicEnv.appName}
-              </p>
-              <p className="text-[11px] text-cyan-400 font-medium">
-                A* Route Finder · Provinsi Banten
-              </p>
+              </div>
+
+              <div className="navbar-brand-subtitle">
+                Explore Banten, Find Your Way.
+              </div>
             </div>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-1">
-            <Suspense
-              fallback={
-                <div className="flex items-center gap-1">
-                  {NAV_LINKS.map((link) => (
-                    <Link
-                      key={link.href}
-                      href={link.href}
-                      className="px-4 py-2 rounded-xl text-sm text-slate-300 hover:text-white hover:bg-white/8"
-                    >
-                      {link.label}
-                    </Link>
-                  ))}
-                </div>
-              }
-            >
+          {/* DESKTOP NAVIGATION */}
+          <nav
+            aria-label="Navigasi utama"
+            className="d-none d-lg-flex align-items-center"
+          >
+            <Suspense fallback={<NavFallback />}>
               <DesktopNavLinks />
             </Suspense>
 
-            <Link
-              href="/route"
-              className="ml-3 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-5 py-2.5 text-sm font-semibold text-white btn-3d"
-            >
-              Cari Rute
-              <ArrowRight size={15} />
-            </Link>
+            <div className="navbar-actions d-flex align-items-center gap-2 ms-3">
 
-            <Link
-              href="/admin/login"
-              className="ml-2 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium text-slate-400 border border-white/10 hover:text-white hover:border-white/20 hover:bg-white/5 transition-all"
-            >
-              <ShieldCheck size={14} />
-              Admin
-            </Link>
+              <Link
+                href="/route"
+                title="Cari rute perjalanan wisata di Banten"
+                className="btn-route d-inline-flex align-items-center gap-2"
+              >
+                Cari Rute
+                <ArrowRight size={16} />
+              </Link>
+
+              <Link
+                href="/admin/login"
+                title="Login administrator"
+                className="btn-admin d-inline-flex align-items-center gap-2"
+              >
+                <ShieldCheck size={16} />
+                Admin
+              </Link>
+
+            </div>
           </nav>
 
+          {/* MOBILE TOGGLE */}
           <button
-            onClick={() => setOpen((v) => !v)}
-            className="md:hidden p-2 rounded-xl text-slate-300 hover:text-white hover:bg-white/8 transition-colors"
-            aria-label="Toggle Menu"
+            type="button"
+            onClick={() => setOpen((value) => !value)}
+            className="navbar-toggle d-flex d-lg-none align-items-center justify-content-center"
+            aria-label={
+              open
+                ? "Tutup menu navigasi"
+                : "Buka menu navigasi"
+            }
             aria-expanded={open}
+            aria-controls="mobile-navigation"
           >
-            {open ? <X size={22} /> : <Menu size={22} />}
+            {open ? (
+              <X size={22} />
+            ) : (
+              <Menu size={22} />
+            )}
           </button>
+
         </div>
 
+        {/* MOBILE NAVIGATION */}
         {open && (
-          <div className="md:hidden border-t border-white/10 py-4 space-y-1.5">
-            {NAV_LINKS.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={() => setOpen(false)}
-                className="block px-4 py-2.5 rounded-xl text-sm text-slate-300 hover:text-white hover:bg-white/8"
-              >
-                {link.label}
-              </Link>
-            ))}
-            <div className="pt-2 flex gap-2">
+          <nav
+            id="mobile-navigation"
+            aria-label="Navigasi mobile"
+            className="mobile-navigation d-lg-none"
+          >
+            <div className="d-flex flex-column gap-1">
+              {NAV_LINKS.map((link) => {
+                const active =
+                  link.href === "/"
+                    ? pathname === "/"
+                    : !link.href.includes("#") &&
+                      pathname.startsWith(link.href);
+
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    onClick={() => setOpen(false)}
+                    title={`Kunjungi halaman ${link.label}`}
+                    aria-current={active ? "page" : undefined}
+                    className={`mobile-nav-link ${
+                      active ? "active" : ""
+                    }`}
+                  >
+                    {link.label}
+                  </Link>
+                );
+              })}
+            </div>
+
+            <div className="mobile-nav-actions d-flex gap-2 mt-3 pt-3">
+
               <Link
                 href="/route"
                 onClick={() => setOpen(false)}
-                className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-3 text-sm font-semibold text-white"
+                className="btn-route flex-grow-1 d-flex align-items-center justify-content-center gap-2"
               >
                 Cari Rute
-                <ArrowRight size={15} />
+                <ArrowRight size={16} />
               </Link>
+
               <Link
                 href="/admin/login"
                 onClick={() => setOpen(false)}
-                className="flex items-center justify-center gap-1.5 rounded-xl border border-white/15 px-4 py-3 text-sm text-slate-300"
+                className="btn-admin d-flex align-items-center justify-content-center gap-2"
               >
-                <ShieldCheck size={15} />
+                <ShieldCheck size={16} />
                 Admin
               </Link>
+
             </div>
-          </div>
+          </nav>
         )}
+
       </div>
     </header>
   );
