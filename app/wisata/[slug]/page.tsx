@@ -1,37 +1,70 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import type { Metadata } from "next";
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
-import SmartRouterWidget from "@/components/route/SmartRouterWidget";
-import RatingSection from "@/components/public/RatingSection";
-import { getDestinationBySlug, getSiteSettings } from "@/lib/data/public";
 import {
   ArrowLeft,
+  ArrowUpRight,
+  CalendarDays,
   Clock,
+  Compass,
+  Images,
   MapPin,
+  Navigation,
   Star,
   Ticket,
-  Images,
 } from "lucide-react";
+
+import Footer from "@/components/layout/Footer";
+import Navbar from "@/components/layout/Navbar";
+import RatingSection from "@/components/public/RatingSection";
+import SmartRouterWidget from "@/components/route/SmartRouterWidget";
+import { getDestinationBySlug, getSiteSettings } from "@/lib/data/public";
+import "@/app/wisata.css";
+import { publicEnv } from "@/lib/env";
+
+interface PageProps {
+  params: Promise<{ slug: string }>;
+}
 
 export async function generateMetadata({
   params,
-}: {
-  params: Promise<{ slug: string }>;
-}): Promise<Metadata> {
+}: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const { destination } = await getDestinationBySlug(slug);
+
   if (!destination) {
     return { title: "Wisata Tidak Ditemukan" };
   }
+
+  const title = `${destination.name} – Wisata Banten`;
+  const description =
+    destination.description?.replace(/\s+/g, " ").trim().slice(0, 155) ||
+    `Temukan informasi dan rute menuju ${destination.name}, ${destination.city || "Banten"}.`;
+  const url = `${publicEnv.appUrl.replace(/\/$/, "")}/wisata/${destination.slug}`;
+  const image = destination.cover_url || "/image-tag.png";
+
   return {
-    title: `${destination.name} – Rute & Informasi Wisata`,
-    description:
-      destination.description?.slice(0, 155) ||
-      `Temukan rute terpendek A* menuju ${destination.name}, ${destination.city || "Banten"}.`,
+    title,
+    description,
+    alternates: {
+      canonical: `/wisata/${destination.slug}`,
+    },
+    openGraph: {
+      type: "article",
+      title,
+      description,
+      url,
+      images: [{ url: image, alt: `Foto ${destination.name}` }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [image],
+    },
   };
 }
 
@@ -41,6 +74,7 @@ async function DestinationDetailContent({
   paramsPromise: Promise<{ slug: string }>;
 }) {
   await connection();
+
   const { slug } = await paramsPromise;
   const [{ destination, images, ratings }, settings] = await Promise.all([
     getDestinationBySlug(slug),
@@ -51,170 +85,311 @@ async function DestinationDetailContent({
     notFound();
   }
 
+  const destinationUrl = `${publicEnv.appUrl.replace(/\/$/, "")}/wisata/${destination.slug}`;
+  const destinationSchema = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TouristAttraction",
+        name: destination.name,
+        description:
+          destination.description ||
+          `Destinasi wisata di ${destination.city || "Provinsi Banten"}.`,
+        url: destinationUrl,
+        image: destination.cover_url || undefined,
+        address: {
+          "@type": "PostalAddress",
+          streetAddress: destination.address || undefined,
+          addressLocality: destination.city || undefined,
+          addressRegion: "Banten",
+          addressCountry: "ID",
+        },
+        geo: {
+          "@type": "GeoCoordinates",
+          latitude: destination.latitude,
+          longitude: destination.longitude,
+        },
+        ...(destination.total_ratings && destination.avg_stars
+          ? {
+              aggregateRating: {
+                "@type": "AggregateRating",
+                ratingValue: destination.avg_stars,
+                ratingCount: destination.total_ratings,
+                bestRating: 5,
+                worstRating: 1,
+              },
+            }
+          : {}),
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Beranda",
+            item: publicEnv.appUrl.replace(/\/$/, ""),
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Wisata Banten",
+            item: `${publicEnv.appUrl.replace(/\/$/, "")}/wisata`,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: destination.name,
+            item: destinationUrl,
+          },
+        ],
+      },
+    ],
+  };
+
   return (
     <>
-      <main className="flex-1 mx-auto w-full max-w-7xl px-5 py-10 space-y-12">
-        {/* Back Breadcrumb */}
-        <div>
-          <Link
-            href="/wisata"
-            className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white transition-colors"
-          >
-            <ArrowLeft size={15} />
-            Kembali ke Katalog Wisata
-          </Link>
-        </div>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(destinationSchema).replace(/</g, "\\u003c"),
+        }}
+      />
+      <main className="destination-page flex-grow-1">
+        <div className="container destination-container">
+          {/* Breadcrumb */}
+          <nav className="destination-breadcrumb" aria-label="Breadcrumb">
+            <Link href="/wisata" className="destination-back-link">
+              <ArrowLeft size={16} />
+              <span>Kembali ke Katalog Wisata</span>
+            </Link>
+            <span className="destination-breadcrumb-label">
+              DESTINASI WISATA / DETAIL
+            </span>
+          </nav>
 
-        {/* Hero Detail */}
-        <section className="grid gap-8 lg:grid-cols-[1.15fr_1fr] items-start">
-          <div className="space-y-4">
-            <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-slate-900 aspect-[16/10] shadow-2xl">
-              {destination.cover_url ? (
-                <img
-                  src={destination.cover_url}
-                  alt={destination.name}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center text-slate-600">
-                  Tidak ada foto sampul
-                </div>
-              )}
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
-              {destination.category && (
-                <span className="absolute left-5 top-5 rounded-full border border-white/20 bg-slate-950/75 px-3.5 py-1 text-xs font-medium text-cyan-300 backdrop-blur">
-                  {destination.category.name}
-                </span>
-              )}
-            </div>
-
-            {images.length > 0 && (
-              <div className="space-y-2">
-                <div className="flex items-center gap-2 text-xs font-semibold text-slate-400">
-                  <Images size={14} />
-                  Galeri Foto
-                </div>
-                <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
-                  {images.map((img) => (
-                    <div
-                      key={img.id}
-                      className="overflow-hidden rounded-xl border border-white/10 aspect-[4/3] bg-slate-900"
-                    >
-                      <img
-                        src={img.image_url}
-                        alt={img.caption || destination.name}
-                        className="h-full w-full object-cover"
-                        loading="lazy"
-                      />
+          {/* Hero Section */}
+          <section className="destination-hero">
+            <div className="row g-4 g-xl-5 align-items-start">
+              {/* Left Column: Cover Image & Gallery */}
+              <div className="col-lg-7">
+                <div className="destination-cover">
+                  {destination.cover_url ? (
+                    <Image
+                      src={destination.cover_url}
+                      alt={destination.name}
+                      fill
+                      priority
+                      sizes="(max-width: 991px) 100vw, 58vw"
+                      className="destination-cover-image"
+                      unoptimized
+                    />
+                  ) : (
+                    <div className="destination-no-image">
+                      <Images size={42} />
+                      <span>Tidak ada foto sampul</span>
                     </div>
-                  ))}
+                  )}
+
+                  <div className="destination-cover-overlay" />
+
+                  {destination.category && (
+                    <span className="destination-category">
+                      {destination.category.name}
+                    </span>
+                  )}
+
+                  <div className="destination-cover-caption">
+                    <span>DISCOVER BANTEN</span>
+                    <h1>{destination.name}</h1>
+                    <p>
+                      <MapPin size={15} />
+                      {destination.city || "Provinsi Banten"}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Photo Gallery */}
+                {images.length > 0 && (
+                  <div className="destination-gallery">
+                    <div className="destination-section-label">
+                      <div>
+                        <span className="destination-overline">
+                          PHOTO COLLECTION
+                        </span>
+                        <h3>Gallery.</h3>
+                      </div>
+                      <span className="destination-photo-count">
+                        {images.length} FOTO
+                      </span>
+                    </div>
+
+                    <div className="row g-2 g-md-3">
+                      {images.map((img) => (
+                        <div key={img.id} className="col-4 col-sm-3">
+                          <div className="destination-gallery-item">
+                            <Image
+                              src={img.image_url}
+                              alt={img.caption || destination.name}
+                              fill
+                              sizes="(max-width: 575px) 33vw, 180px"
+                              className="destination-gallery-image"
+                              unoptimized
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Right Column: Destination Info */}
+              <div className="col-lg-5">
+                <div className="destination-info">
+                  <div className="destination-meta">
+                    <span>
+                      <MapPin size={15} />
+                      {destination.city || "Banten"}
+                    </span>
+                    <span className="destination-rating">
+                      <Star size={15} fill="currentColor" />
+                      {destination.avg_stars
+                        ? destination.avg_stars.toFixed(1)
+                        : "N/A"}
+                      <small>({destination.total_ratings || 0} ulasan)</small>
+                    </span>
+                  </div>
+
+                  <div className="destination-info-heading">
+                    <span className="destination-overline">
+                      DESTINATION OVERVIEW
+                    </span>
+                    <h2>{destination.name}</h2>
+                    {destination.category && (
+                      <span className="destination-category-text">
+                        {destination.category.name}
+                      </span>
+                    )}
+                  </div>
+
+                  <p className="destination-description">
+                    {destination.description ||
+                      "Destinasi wisata unggulan di Provinsi Banten."}
+                  </p>
+
+                  {/* Operational & Ticket Cards */}
+                  <div className="destination-info-grid">
+                    <div className="destination-info-card">
+                      <div className="destination-info-icon blue">
+                        <Clock size={19} />
+                      </div>
+                      <div>
+                        <span>JAM OPERASIONAL</span>
+                        <strong>
+                          {destination.open_hours || "Setiap hari"}
+                        </strong>
+                      </div>
+                    </div>
+
+                    <div className="destination-info-card">
+                      <div className="destination-info-icon orange">
+                        <Ticket size={19} />
+                      </div>
+                      <div>
+                        <span>HARGA TIKET</span>
+                        <strong>
+                          {destination.ticket_price || "Menyesuaikan lokasi"}
+                        </strong>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Address & Coordinates */}
+                  {destination.address && (
+                    <div className="destination-address">
+                      <div className="destination-address-heading">
+                        <Navigation size={16} />
+                        <strong>Lokasi Destinasi</strong>
+                      </div>
+                      <p>{destination.address}</p>
+                      <div className="destination-coordinates">
+                        <span>LAT {destination.latitude.toFixed(5)}</span>
+                        <span>LNG {destination.longitude.toFixed(5)}</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Route CTA */}
+                  <a href="#cari-rute" className="destination-route-link">
+                    <span>
+                      <Compass size={18} />
+                      Temukan Rute Perjalanan
+                    </span>
+                    <ArrowUpRight size={19} />
+                  </a>
+
+                  <div className="destination-info-footer">
+                    <CalendarDays size={14} />
+                    <span>Rencanakan perjalanan wisata Anda di Banten</span>
+                  </div>
                 </div>
               </div>
-            )}
-          </div>
+            </div>
+          </section>
 
-          <div className="glass-panel rounded-3xl p-7 space-y-6">
-            <div>
-              <div className="flex flex-wrap items-center gap-3 text-xs text-blue-400">
-                <span className="inline-flex items-center gap-1">
-                  <MapPin size={13} />
-                  {destination.city || "Provinsi Banten"}
-                </span>
-                <span className="inline-flex items-center gap-1 text-amber-300 font-semibold">
-                  <Star size={13} className="fill-amber-400 text-amber-400" />
-                  {destination.avg_stars
-                    ? `${destination.avg_stars.toFixed(1)} (${destination.total_ratings} ulasan)`
-                    : "Belum ada rating"}
-                </span>
+          {/* Smart Router Section */}
+          <section id="cari-rute" className="destination-router-section">
+            
+
+            <SmartRouterWidget
+              destinations={[destination]}
+              fixedDestinationId={destination.id}
+            />
+          </section>
+
+          {/* Ratings Section */}
+          <section className="destination-rating-section">
+            <div className="destination-section-heading">
+              <div>
+                <span className="destination-overline">TRAVELER REVIEWS</span>
+                <h2>
+                  Visitor <span>stories.</span>
+                </h2>
               </div>
-
-              <h1 className="mt-3 text-3xl font-bold text-white">
-                {destination.name}
-              </h1>
+              <p>
+                Bagikan pengalaman dan ulasan Anda untuk membantu wisatawan lain
+                mengenal destinasi ini.
+              </p>
             </div>
 
-            <p className="text-sm text-slate-300 leading-7 whitespace-pre-line">
-              {destination.description ||
-                "Destinasi wisata unggulan di Provinsi Banten."}
-            </p>
-
-            <div className="grid gap-3 sm:grid-cols-2 border-t border-white/10 pt-5">
-              <div className="rounded-2xl border border-white/8 bg-white/3 p-4">
-                <div className="flex items-center gap-2 text-xs text-emerald-400 font-medium">
-                  <Clock size={14} />
-                  Jam Operasional
-                </div>
-                <p className="mt-1.5 text-sm font-semibold text-white">
-                  {destination.open_hours || "Setiap hari"}
-                </p>
-              </div>
-              <div className="rounded-2xl border border-white/8 bg-white/3 p-4">
-                <div className="flex items-center gap-2 text-xs text-amber-400 font-medium">
-                  <Ticket size={14} />
-                  Harga Tiket
-                </div>
-                <p className="mt-1.5 text-sm font-semibold text-white">
-                  {destination.ticket_price || "Menyesuaikan lokasi"}
-                </p>
-              </div>
-            </div>
-
-            {destination.address && (
-              <div className="rounded-2xl border border-white/8 bg-white/3 p-4 text-xs text-slate-300 space-y-1">
-                <p className="font-semibold text-slate-200">Alamat Lengkap</p>
-                <p className="text-slate-400">{destination.address}</p>
-                <p className="font-mono text-[11px] text-slate-500 pt-1">
-                  Koordinat: {destination.latitude.toFixed(5)},{" "}
-                  {destination.longitude.toFixed(5)}
-                </p>
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* Smart Router Finder Section (FR-04, FR-05, FR-06) */}
-        <section id="cari-rute" className="scroll-mt-24 space-y-4">
-          <div>
-            <h2 className="text-2xl font-bold text-white">
-              Cari Rute Terpendek ke{" "}
-              <span className="gradient-text">{destination.name}</span>
-            </h2>
-            <p className="text-sm text-slate-400 mt-1">
-              Gunakan GPS, ketik nama lokasi asal, atau klik langsung pada peta
-              Banten untuk menghitung jalur terpendek dengan algoritma A*.
-            </p>
-          </div>
-          <SmartRouterWidget
-            destinations={[destination]}
-            fixedDestinationId={destination.id}
-          />
-        </section>
-
-        {/* Rating Section (FR-07) */}
-        <RatingSection
-          destinationId={destination.id}
-          initialRatings={ratings}
-          initialAvg={destination.avg_stars ?? null}
-          initialTotal={destination.total_ratings ?? 0}
-        />
+            <RatingSection
+              destinationId={destination.id}
+              initialRatings={ratings}
+              initialAvg={destination.avg_stars ?? null}
+              initialTotal={destination.total_ratings ?? 0}
+            />
+          </section>
+        </div>
       </main>
+
       <Footer settings={settings} />
     </>
   );
 }
 
-export default function DestinationDetailPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+export default function DestinationDetailPage({ params }: PageProps) {
   return (
-    <div className="min-h-screen bg-slate-950 text-white flex flex-col">
+    <div className="destination-layout d-flex flex-column min-vh-100">
       <Navbar />
+
       <Suspense
         fallback={
-          <main className="flex-1 mx-auto w-full max-w-7xl px-5 py-16 text-center text-slate-400">
-            Memuat detail destinasi…
+          <main className="destination-loading flex-grow-1 d-flex align-items-center justify-content-center">
+            <div className="text-center">
+              <div className="spinner-border text-primary mb-3" role="status" />
+              <p>Memuat detail destinasi...</p>
+            </div>
           </main>
         }
       >

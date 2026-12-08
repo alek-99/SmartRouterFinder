@@ -10,7 +10,11 @@ import {
   ArrowRight,
   ShieldCheck,
 } from "lucide-react";
-import { useState, useEffect, Suspense } from "react";
+import {
+  useState,
+  useEffect,
+  Suspense,
+} from "react";
 
 import "@/app/navbar.css";
 import { publicEnv } from "@/lib/env";
@@ -22,53 +26,84 @@ const NAV_LINKS = [
   { href: "/#kontak", label: "Kontak" },
 ];
 
-function DesktopNavLinks() {
-  const pathname = usePathname();
-
-  return (
-    <div className="d-flex align-items-center gap-1">
-      {NAV_LINKS.map((link) => {
-        const active =
-          link.href === "/"
-            ? pathname === "/"
-            : !link.href.includes("#") &&
-              pathname.startsWith(link.href);
-
-        return (
-          <Link
-            key={link.href}
-            href={link.href}
-            title={`Kunjungi halaman ${link.label}`}
-            aria-current={active ? "page" : undefined}
-            className={`navbar-custom-link ${
-              active ? "active" : ""
-            }`}
-          >
-            {link.label}
-          </Link>
-        );
-      })}
-    </div>
-  );
-}
-
+// Fallback navigasi
 function NavFallback() {
   return (
-    <div className="d-flex align-items-center gap-1">
-      {NAV_LINKS.map((link) => (
-        <Link
-          key={link.href}
-          href={link.href}
-          className="navbar-custom-link"
-        >
-          {link.label}
-        </Link>
-      ))}
-    </div>
+    <header className="navbar-wrapper">
+      <div className="container">
+        <div className="navbar-inner d-flex align-items-center justify-content-between">
+          <Link
+            href="/"
+            className="navbar-brand-custom d-flex align-items-center gap-3"
+          >
+            <div className="navbar-brand-icon d-flex align-items-center justify-content-center">
+              <Image
+                src="/logo.png"
+                alt="Logo BantenGo"
+                width={44}
+                height={44}
+                priority
+                className="navbar-logo"
+              />
+            </div>
+
+            <div className="navbar-brand-text">
+              <div className="navbar-brand-title">
+                {publicEnv.appName}
+              </div>
+
+              <div className="navbar-brand-subtitle">
+                Explore Banten, Find Your Way.
+              </div>
+            </div>
+          </Link>
+
+          <nav
+            aria-label="Navigasi utama"
+            className="d-none d-lg-flex align-items-center"
+          >
+            <div className="d-flex align-items-center gap-1">
+              {NAV_LINKS.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="navbar-custom-link"
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </div>
+
+            <div className="navbar-actions d-flex align-items-center gap-2 ms-3">
+              <Link
+                href="/route"
+                className="btn-route d-inline-flex align-items-center gap-2"
+              >
+                Cari Rute
+                <ArrowRight size={16} />
+              </Link>
+
+              <Link
+                href="/admin/login"
+                className="btn-admin d-inline-flex align-items-center gap-2"
+              >
+                <ShieldCheck size={16} />
+                Admin
+              </Link>
+            </div>
+          </nav>
+
+          <div className="d-flex d-lg-none">
+            <Menu size={22} />
+          </div>
+        </div>
+      </div>
+    </header>
   );
 }
 
-export default function Navbar() {
+// Navbar utama
+function NavbarContent() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -111,6 +146,22 @@ export default function Navbar() {
     setOpen(false);
   }, [pathname]);
 
+  // Active navigation
+  const isActive = (href: string) => {
+    if (href === "/") {
+      return pathname === "/";
+    }
+
+    if (href.includes("#")) {
+      return false;
+    }
+
+    return (
+      pathname === href ||
+      pathname.startsWith(`${href}/`)
+    );
+  };
+
   return (
     <header
       className={`navbar-wrapper ${
@@ -118,7 +169,6 @@ export default function Navbar() {
       }`}
     >
       <div className="container">
-
         <div className="navbar-inner d-flex align-items-center justify-content-between">
 
           {/* BRAND */}
@@ -155,12 +205,29 @@ export default function Navbar() {
             aria-label="Navigasi utama"
             className="d-none d-lg-flex align-items-center"
           >
-            <Suspense fallback={<NavFallback />}>
-              <DesktopNavLinks />
-            </Suspense>
+            <div className="d-flex align-items-center gap-1">
+              {NAV_LINKS.map((link) => {
+                const active = isActive(link.href);
+
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    title={`Kunjungi halaman ${link.label}`}
+                    aria-current={
+                      active ? "page" : undefined
+                    }
+                    className={`navbar-custom-link ${
+                      active ? "active" : ""
+                    }`}
+                  >
+                    {link.label}
+                  </Link>
+                );
+              })}
+            </div>
 
             <div className="navbar-actions d-flex align-items-center gap-2 ms-3">
-
               <Link
                 href="/route"
                 title="Cari rute perjalanan wisata di Banten"
@@ -178,7 +245,6 @@ export default function Navbar() {
                 <ShieldCheck size={16} />
                 Admin
               </Link>
-
             </div>
           </nav>
 
@@ -201,7 +267,6 @@ export default function Navbar() {
               <Menu size={22} />
             )}
           </button>
-
         </div>
 
         {/* MOBILE NAVIGATION */}
@@ -213,11 +278,7 @@ export default function Navbar() {
           >
             <div className="d-flex flex-column gap-1">
               {NAV_LINKS.map((link) => {
-                const active =
-                  link.href === "/"
-                    ? pathname === "/"
-                    : !link.href.includes("#") &&
-                      pathname.startsWith(link.href);
+                const active = isActive(link.href);
 
                 return (
                   <Link
@@ -225,7 +286,9 @@ export default function Navbar() {
                     href={link.href}
                     onClick={() => setOpen(false)}
                     title={`Kunjungi halaman ${link.label}`}
-                    aria-current={active ? "page" : undefined}
+                    aria-current={
+                      active ? "page" : undefined
+                    }
                     className={`mobile-nav-link ${
                       active ? "active" : ""
                     }`}
@@ -237,7 +300,6 @@ export default function Navbar() {
             </div>
 
             <div className="mobile-nav-actions d-flex gap-2 mt-3 pt-3">
-
               <Link
                 href="/route"
                 onClick={() => setOpen(false)}
@@ -255,12 +317,19 @@ export default function Navbar() {
                 <ShieldCheck size={16} />
                 Admin
               </Link>
-
             </div>
           </nav>
         )}
-
       </div>
     </header>
+  );
+}
+
+// Suspense boundary untuk usePathname()
+export default function Navbar() {
+  return (
+    <Suspense fallback={<NavFallback />}>
+      <NavbarContent />
+    </Suspense>
   );
 }

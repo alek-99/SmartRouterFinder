@@ -181,7 +181,7 @@ export default function Footer({ settings = {} }: FooterProps) {
 
           <p>
             © {currentYear} {publicEnv.appName}.
-            Data peta © OpenStreetMap contributors.
+            Smart Router Finder © A start Algorithm.
           </p>
 
           <p>

@@ -18,22 +18,48 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(publicEnv.appUrl),
   title: {
-    default: `${publicEnv.appName} – Pencari Rute Terpendek A*`,
+    default: `Wisata Banten & Rute Terpendek A*`,
     template: `%s | ${publicEnv.appName}`,
   },
   description:
-    "Temukan rute terpendek menuju destinasi wisata di Provinsi Banten menggunakan algoritma A* dan peta digital interaktif.",
-  keywords: [
-    "Wisata Banten",
-    "Smart Router Finder",
-    "Algoritma A*",
-    "Baduy",
-    "Anyer",
-    "Tanjung Lesung",
-    "Ujung Kulon",
-    "Sawarna",
-  ],
+    "Jelajahi destinasi wisata Banten, temukan informasi tempat, dan cari rute perjalanan optimal dengan algoritma A* serta peta interaktif.",
+  applicationName: publicEnv.appName,
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "id_ID",
+    siteName: publicEnv.appName,
+    title: "Wisata Banten & Rute Terpendek A*",
+    description:
+      "Jelajahi destinasi wisata Banten dan temukan rute perjalanan optimal dengan algoritma A*.",
+    url: "/",
+    images: [
+      {
+        url: "/image-tag.png",
+        width: 1075,
+        height: 530,
+        alt: "Pantai wisata di Banten",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Wisata Banten & Rute Terpendek A*",
+    description:
+      "Jelajahi destinasi wisata Banten dan temukan rute perjalanan optimal dengan algoritma A*.",
+    images: ["/image-tag.png"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
+  verification: {
+    google: "N3mk-L3ax1MCoCmYBfsz0qDgUyHN2aeDtPSVBfbVemM",
+  },
 };
 
 export default function RootLayout({

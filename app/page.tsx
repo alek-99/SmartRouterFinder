@@ -1,7 +1,8 @@
 
 import { Suspense } from "react";
 import Link from "next/link";
-import { connection } from "next/server";
+import type { Metadata } from "next";
+import { publicEnv } from "@/lib/env";
 
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
@@ -26,6 +27,35 @@ import {
 } from "lucide-react";
 
 import "./home.css";
+
+export const metadata: Metadata = {
+  title: "Wisata Banten & Rute A*",
+  description:
+    "Temukan destinasi wisata alam, pantai, dan budaya di Banten. Jelajahi katalog wisata dan hitung rute perjalanan optimal dengan algoritma A*.",
+  openGraph: {
+    title: "Wisata Banten & Rute A*",
+    description:
+      "Temukan destinasi wisata alam, pantai, dan budaya di Banten. Jelajahi katalog wisata dan hitung rute perjalanan optimal dengan algoritma A*.",
+    url: "/",
+    images: [
+      {
+        url: "/image-tag.png",
+        width: 1075,
+        height: 530,
+        alt: "Pantai wisata di Banten",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Wisata Banten & Rute A*",
+    description:
+      "Temukan destinasi wisata alam, pantai, dan budaya di Banten. Jelajahi katalog wisata dan hitung rute perjalanan optimal dengan algoritma A*.",
+    images: ["/image-tag.png"],
+  },
+};
+
+const siteUrl = publicEnv.appUrl.replace(/\/$/, "");
 
 /* =========================================
    FEATURES
@@ -88,11 +118,40 @@ const steps = [
 ];
 
 /* =========================================
-   DYNAMIC LANDING SECTIONS
+   LOADING FALLBACK
 ========================================= */
 
-async function DynamicLandingSections() {
-  await connection();
+function HomeLoading() {
+  return (
+    <div className="home-page">
+      <div className="container py-5">
+        <div className="d-flex flex-column align-items-center justify-content-center text-center py-5">
+          <div
+            className="spinner-border text-warning mb-3"
+            role="status"
+            aria-label="Memuat halaman"
+          />
+
+          <h5 className="fw-semibold">
+            Menyiapkan Bantengo
+          </h5>
+
+          <p className="text-secondary small mb-0">
+            Sedang memuat informasi destinasi wisata...
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* =========================================
+   HOME CONTENT - DYNAMIC DATA
+========================================= */
+
+async function HomeContent() {
+  // Semua akses data dinamis berada di dalam
+  // komponen yang dibungkus Suspense.
 
   const [
     destinations,
@@ -107,44 +166,17 @@ async function DynamicLandingSections() {
   ]);
 
   return (
-    <>
-      <section className="py-5" id="destinations">
-        <div className="container">
-          <DestinationCatalog
-            initialDestinations={destinations}
-            categories={categories}
-            compact
-          />
-        </div>
-      </section>
-
-      <ContactSection testimonials={testimonials} />
-
-      <Footer settings={settings} />
-    </>
-  );
-}
-
-/* =========================================
-   HOMEPAGE
-========================================= */
-
-export default async function HomePage() {
-  await connection();
-
-  const [destinations, categories] = await Promise.all([
-    getPublicDestinations(),
-    getPublicCategories(),
-  ]);
-
-  return (
     <div className="home-page">
+
+      {/* NAVBAR */}
 
       <Navbar />
 
       <main>
 
-        {/* HERO SECTION */}
+        {/* =================================
+            HERO SECTION
+        ================================= */}
 
         <section
           className="home-hero position-relative overflow-hidden"
@@ -172,9 +204,9 @@ export default async function HomePage() {
                     id="hero-title"
                     className="home-hero-title mb-3 mb-md-4"
                   >
-                    Discover the
+                    Jelajahi
                     <br />
-                    Beauty of
+                    Wisata di
                     <br />
                     <span>Banten.</span>
                   </h1>
@@ -191,6 +223,8 @@ export default async function HomePage() {
                     rute perjalanan terbaik dengan teknologi
                     pencarian jalur berbasis algoritma A*.
                   </p>
+
+                  {/* SEARCH */}
 
                   <form
                     action="/wisata"
@@ -223,6 +257,8 @@ export default async function HomePage() {
 
                   </form>
 
+                  {/* ACTION BUTTONS */}
+
                   <div className="d-flex flex-column flex-sm-row flex-wrap gap-2 gap-sm-3">
 
                     <Link
@@ -243,18 +279,25 @@ export default async function HomePage() {
 
                   </div>
 
+                  {/* STATISTICS */}
+
                   <div className="home-hero-stats d-flex flex-wrap gap-3 gap-md-4 mt-4 mt-md-5 pt-3 pt-md-4">
 
                     <div>
                       <h2>
-                        {destinations.length.toString().padStart(2, "0")}+
+                        {destinations.length
+                          .toString()
+                          .padStart(2, "0")}
+                        +
                       </h2>
                       <span>DESTINASI WISATA</span>
                     </div>
 
                     <div>
                       <h2>
-                        {categories.length.toString().padStart(2, "0")}
+                        {categories.length
+                          .toString()
+                          .padStart(2, "0")}
                       </h2>
                       <span>KATEGORI WISATA</span>
                     </div>
@@ -287,7 +330,9 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* FEATURES SECTION */}
+        {/* =================================
+            FEATURES SECTION
+        ================================= */}
 
         <section
           className="home-features-section py-5"
@@ -370,7 +415,9 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* ABOUT / HOW IT WORKS */}
+        {/* =================================
+            ABOUT / HOW IT WORKS
+        ================================= */}
 
         <section
           className="home-about-section py-5"
@@ -434,6 +481,8 @@ export default async function HomePage() {
 
             </div>
 
+            {/* ALGORITHM */}
+
             <div className="home-algorithm mt-4 mt-md-5">
 
               <div className="row align-items-center g-4">
@@ -484,30 +533,81 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* DESTINATION / CONTACT / FOOTER */}
+        {/* =================================
+            DESTINATION CATALOG
+        ================================= */}
 
-        <Suspense
-          fallback={
-            <div className="container py-5 text-center">
-
-              <div
-                className="spinner-border spinner-border-sm text-warning"
-                role="status"
-                aria-label="Memuat"
-              />
-
-              <p className="text-secondary small mt-2 mb-0">
-                Memuat informasi wisata...
-              </p>
-
-            </div>
-          }
+        <section
+          className="py-5"
+          id="destinations"
         >
-          <DynamicLandingSections />
-        </Suspense>
+          <div className="container">
+
+            <DestinationCatalog
+              initialDestinations={destinations}
+              categories={categories}
+              compact
+            />
+
+          </div>
+        </section>
+
+        {/* =================================
+            CONTACT SECTION
+        ================================= */}
+
+        <ContactSection
+          testimonials={testimonials}
+        />
 
       </main>
 
+      {/* FOOTER */}
+
+      <Footer settings={settings} />
+
     </div>
+  );
+}
+
+/* =========================================
+   HOMEPAGE
+========================================= */
+
+export default function HomePage() {
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        name: publicEnv.appName,
+        url: siteUrl,
+        inLanguage: "id-ID",
+      },
+      {
+        "@type": "WebApplication",
+        name: publicEnv.appName,
+        url: siteUrl,
+        description:
+          "Jelajahi destinasi wisata Banten dan temukan rute perjalanan optimal dengan algoritma A*.",
+        applicationCategory: "TravelApplication",
+        operatingSystem: "Any",
+        inLanguage: "id-ID",
+      },
+    ],
+  };
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
+      <Suspense fallback={<HomeLoading />}>
+        <HomeContent />
+      </Suspense>
+    </>
   );
 }

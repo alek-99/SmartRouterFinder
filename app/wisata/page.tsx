@@ -15,6 +15,23 @@ export const metadata: Metadata = {
   title: "Katalog Wisata Banten",
   description:
     "Jelajahi daftar lengkap destinasi wisata Provinsi Banten beserta kategori, jam buka, tiket, rating, dan pencarian rute terpendek A*.",
+  alternates: {
+    canonical: "/wisata",
+  },
+  openGraph: {
+    title: "Katalog Wisata Banten",
+    description:
+      "Jelajahi destinasi wisata alam, pantai, budaya, dan sejarah di Provinsi Banten.",
+    url: "/wisata",
+    images: ["/image-tag.png"],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Katalog Wisata Banten",
+    description:
+      "Jelajahi destinasi wisata alam, pantai, budaya, dan sejarah di Provinsi Banten.",
+    images: ["/image-tag.png"],
+  },
 };
 
 async function WisataCatalogContent({
@@ -33,21 +50,6 @@ async function WisataCatalogContent({
   return (
     <>
       <main className="flex-1 mx-auto w-full max-w-7xl px-5 py-12 space-y-8">
-        <div className="flex flex-col gap-3">
-          <span className="inline-flex w-fit items-center gap-2 rounded-full border border-blue-500/30 bg-blue-500/10 px-4 py-1.5 text-xs font-medium text-blue-300">
-            <Compass size={13} />
-            Direktori Wisata Provinsi Banten
-          </span>
-          <h1 className="text-3xl md:text-4xl font-bold text-white">
-            Katalog Destinasi{" "}
-            <span className="gradient-text">Wisata Banten</span>
-          </h1>
-          <p className="text-sm text-slate-400 max-w-2xl">
-            Cari destinasi wisata alam, pantai, budaya adat, maupun sejarah &
-            religi di seluruh Provinsi Banten dan hitung rute terpendek ke lokasi.
-          </p>
-        </div>
-
         <DestinationCatalog
           initialDestinations={destinations}
           categories={categories}
@@ -65,7 +67,7 @@ export default function WisataPage({
   searchParams: Promise<{ q?: string }>;
 }) {
   return (
-    <div className="min-h-screen bg-slate-950 text-white flex flex-col">
+    <div className="min-h-screen bg-white text-black flex flex-col">
       <Navbar />
       <Suspense
         fallback={

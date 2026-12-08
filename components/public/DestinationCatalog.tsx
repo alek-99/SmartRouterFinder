@@ -83,6 +83,7 @@ export default function DestinationCatalog({
   const visibleList = compact
     ? filtered.slice(0, 6)
     : filtered;
+  const Heading = compact ? "h2" : "h1";
 
   return (
     <section className="destination-section">
@@ -93,10 +94,10 @@ export default function DestinationCatalog({
           EXPLORE BANTEN
         </div>
 
-        <h2 className="destination-title">
-          Discover. Explore. <br />
-          <span>Experience.</span>
-        </h2>
+        <Heading className="destination-title">
+          Destinasi Wisata <br />
+          <span>Banten</span>
+        </Heading>
 
         <p className="destination-subtitle">
           Temukan berbagai destinasi wisata terbaik di Provinsi
