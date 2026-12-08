@@ -1,3 +1,4 @@
+
 import { Suspense } from "react";
 import { connection } from "next/server";
 import type { Metadata } from "next";
@@ -18,10 +19,13 @@ async function AuthenticatedAdminShell({
   const user = await requireAdminUser();
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-white flex flex-col lg:flex-row">
       <AdminSidebar userEmail={user.email ?? "Admin"} />
-      <main className="flex-1 min-w-0 overflow-x-hidden">
-        <div className="p-5 lg:p-8 max-w-7xl mx-auto">{children}</div>
+
+      <main className="flex-1 min-w-0 overflow-x-hidden bg-[#f8f7fc]">
+        <div className="p-5 lg:p-8 max-w-[1600px] mx-auto w-full">
+          {children}
+        </div>
       </main>
     </div>
   );
@@ -35,12 +39,14 @@ export default function AdminDashboardLayout({
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-400 text-sm">
+        <div className="min-h-screen bg-white flex items-center justify-center text-sm">
           Memuat Admin Dashboard…
         </div>
       }
     >
-      <AuthenticatedAdminShell>{children}</AuthenticatedAdminShell>
+      <AuthenticatedAdminShell>
+        {children}
+      </AuthenticatedAdminShell>
     </Suspense>
   );
 }
